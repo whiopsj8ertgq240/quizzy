@@ -1,0 +1,12 @@
+# Настройки для хостинга Amvera: собрать образ по Dockerfile,
+# подключить постоянное хранилище /data и открыть порт 8000.
+meta:
+  environment: docker
+  toolchain:
+    name: docker
+    version: latest
+build:
+  dockerfile: Dockerfile
+run:
+  persistenceMount: /data
+  containerPort: 8000
