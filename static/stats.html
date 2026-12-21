@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Сводка по сайту — развлекательные опросы Quizzy">
+  <title>Сводка | Quizzy</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="site-shell">
+
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Quizzy — главная">
+        <img src="images/logo-quizzy.svg" alt="Логотип Quizzy с улыбающимся котом">
+      </a>
+      <nav class="main-nav" aria-label="Главная навигация">
+        <a href="index.html">Главная</a>
+        <a href="surveys.html">Опросы</a>
+        <a href="profile.html">Кабинет</a>
+        <a href="stats.html" aria-current="page">Сводка</a>
+        <a href="contacts.html">Контакты</a>
+        <a class="auth-link" href="login.html">Войти</a>
+      </nav>
+      <div class="header-tools">
+        <a class="icon-button" href="surveys.html" aria-label="Перейти к опросам">
+          <img src="images/lupa.png" alt="">
+        </a>
+        <a class="icon-button profile-link" href="login.html" aria-label="Войти">
+          <img src="images/user.png" alt="">
+        </a>
+        <span class="header-user" hidden></span>
+        <button class="logout-button" type="button" hidden>Выйти</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-content">
+        <h1 class="page-heading">Сводка по сайту</h1>
+        <section class="panel summary-panel" id="site-summary" aria-labelledby="site-summary-heading">
+          <h2 id="site-summary-heading">Итог за период</h2>
+          <form class="period-row" novalidate>
+            <label>
+              <span class="field-label">С</span>
+              <input class="form-control" type="date" name="from">
+            </label>
+            <label>
+              <span class="field-label">По</span>
+              <input class="form-control" type="date" name="to">
+            </label>
+          </form>
+          <p class="field-error period-error" role="alert"></p>
+          <p class="load-status" role="status">Загружаем сводку…</p>
+          <div class="stats-grid"></div>
+          <h3 class="chart-title">Прохождения по дням</h3>
+          <div class="chart-box"></div>
+        </section>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <a class="footer-brand" href="index.html">
+          <img src="images/logo-quizzy.svg" alt="Quizzy — логотип сайта">
+        </a>
+        <p>Больше, чем просто опросы</p>
+      </div>
+      <nav class="footer-nav" aria-label="Навигация в подвале">
+        <a href="index.html">Главная</a>
+        <a href="surveys.html">Опросы</a>
+        <a href="profile.html">Кабинет</a>
+        <a href="stats.html">Сводка</a>
+        <a href="contacts.html">Контакты</a>
+      </nav>
+    </footer>
+
+  </div>
+  <script src="js/app.js"></script>
+  <script src="js/summary.js"></script>
+</body>
+
+</html>

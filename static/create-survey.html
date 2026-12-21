@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Создание опроса — развлекательные опросы Quizzy">
+  <title>Создать опрос | Quizzy</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="site-shell">
+
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Quizzy — главная">
+        <img src="images/logo-quizzy.svg" alt="Логотип Quizzy с улыбающимся котом">
+      </a>
+      <nav class="main-nav" aria-label="Главная навигация">
+        <a href="index.html">Главная</a>
+        <a href="surveys.html">Опросы</a>
+        <a href="profile.html">Кабинет</a>
+        <a href="stats.html">Сводка</a>
+        <a href="contacts.html">Контакты</a>
+        <a class="auth-link" href="login.html">Войти</a>
+      </nav>
+      <div class="header-tools">
+        <a class="icon-button" href="surveys.html" aria-label="Перейти к опросам">
+          <img src="images/lupa.png" alt="">
+        </a>
+        <a class="icon-button profile-link" href="login.html" aria-label="Войти">
+          <img src="images/user.png" alt="">
+        </a>
+        <span class="header-user" hidden></span>
+        <button class="logout-button" type="button" hidden>Выйти</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-content">
+        <a class="detail-back" href="profile.html"><img class="icon-arrow icon-arrow-left" src="images/arrow.png" alt="">В личный кабинет</a>
+        <h1 class="page-heading">Создать опрос</h1>
+        <p class="load-status" id="create-status" role="status">Загружаем…</p>
+
+        <section class="panel login-notice" id="login-notice" hidden>
+          <h2>Войдите, чтобы создать опрос</h2>
+          <p>Созданный опрос сразу появится в каталоге и в вашем личном кабинете.</p>
+          <a class="button" href="login.html?next=create-survey.html">Войти</a>
+          <a class="button secondary" href="register.html">Зарегистрироваться</a>
+        </section>
+
+        <form id="create-form" class="create-form" novalidate hidden>
+          <section class="panel" aria-labelledby="about-heading">
+            <h2 id="about-heading">Об опросе</h2>
+            <div class="form-group">
+              <label class="field-label" for="survey-title">Название *</label>
+              <input class="form-control" id="survey-title" name="title" type="text" maxlength="100"
+                placeholder="Например: Какой ты овощ?">
+              <p class="field-error" id="survey-title-error" role="alert"></p>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="survey-description">Описание *</label>
+              <textarea class="form-control" id="survey-description" name="description" maxlength="300"
+                placeholder="Пара слов о том, что узнает человек"></textarea>
+              <p class="field-error" id="survey-description-error" role="alert"></p>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="survey-category">Категория *</label>
+              <select class="form-control" id="survey-category" name="category">
+                <option value="">Выберите категорию</option>
+                <option value="character">Характер</option>
+                <option value="mood">Настроение</option>
+                <option value="fantasy">Фантазия</option>
+              </select>
+              <p class="field-error" id="survey-category-error" role="alert"></p>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="survey-cover">Обложка *</label>
+              <input class="form-control" id="survey-cover" name="cover" type="file"
+                accept="image/jpeg,image/png,image/webp" aria-describedby="survey-cover-hint">
+              <p class="field-hint" id="survey-cover-hint">JPG, PNG или WebP, не больше 2 МБ</p>
+              <p class="field-error" id="survey-cover-error" role="alert"></p>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="results-heading">
+            <h2 id="results-heading">Результаты</h2>
+            <p class="section-hint">Четыре возможных результата. Каждый ответ на вопрос добавляет балл одному из них, побеждает результат с наибольшим числом баллов.</p>
+            <div id="results-fields"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="questions-heading">
+            <h2 id="questions-heading">Вопросы</h2>
+            <p class="section-hint">Девять вопросов по четыре ответа. Для каждого ответа выберите, к какому результату он ведёт.</p>
+            <div id="questions-fields"></div>
+          </section>
+
+          <p class="form-error" role="alert" hidden></p>
+          <button class="button create-submit" type="submit">Создать опрос</button>
+        </form>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <a class="footer-brand" href="index.html">
+          <img src="images/logo-quizzy.svg" alt="Quizzy — логотип сайта">
+        </a>
+        <p>Больше, чем просто опросы</p>
+      </div>
+      <nav class="footer-nav" aria-label="Навигация в подвале">
+        <a href="index.html">Главная</a>
+        <a href="surveys.html">Опросы</a>
+        <a href="profile.html">Кабинет</a>
+        <a href="stats.html">Сводка</a>
+        <a href="contacts.html">Контакты</a>
+      </nav>
+    </footer>
+
+  </div>
+  <script src="js/app.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/create-survey.js"></script>
+</body>
+
+</html>
