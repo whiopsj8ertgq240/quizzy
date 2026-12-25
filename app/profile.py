@@ -45,7 +45,9 @@ def my_surveys(user=Depends(require_user), db: sqlite3.Connection = Depends(get_
     rows = db.execute(
         """
         SELECT surveys.id, surveys.title, surveys.cover_path, surveys.created_at,
-               COUNT(attempts.id) AS attempts
+               COUNT(attempts.id) AS attempts,
+               COUNT(DISTINCT CASE WHEN attempts.user_id != surveys.author_id
+                                   THEN attempts.user_id END) AS participants
         FROM surveys
         LEFT JOIN attempts ON attempts.survey_id = surveys.id
         WHERE surveys.author_id = ?
@@ -67,13 +69,16 @@ def rate_attempt(
     if not 1 <= data.score <= 5:
         raise HTTPException(status_code=400, detail="Оценка должна быть от 1 до 5")
 
+    db.execute("BEGIN IMMEDIATE")
     attempt = db.execute("SELECT user_id FROM attempts WHERE id = ?", (attempt_id,)).fetchone()
     if attempt is None:
         raise HTTPException(status_code=404, detail="Прохождение не найдено")
     if attempt["user_id"] != user["id"]:
         raise HTTPException(status_code=403, detail="Можно оценивать только свои прохождения")
-    if db.execute("SELECT 1 FROM ratings WHERE attempt_id = ?", (attempt_id,)).fetchone():
-        raise HTTPException(status_code=409, detail="Это прохождение уже оценено")
+    previous = db.execute("SELECT score FROM ratings WHERE attempt_id = ?", (attempt_id,)).fetchone()
+    if previous:
+        raise HTTPException(409, detail={"message": "Это прохождение уже оценено",
+                                         "score": previous["score"]})
 
     with db:
         db.execute("INSERT INTO ratings (attempt_id, score) VALUES (?, ?)", (attempt_id, data.score))

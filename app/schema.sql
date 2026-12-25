@@ -20,7 +20,7 @@ CREATE TABLE sessions (
 );
 
 -- Опросы. author_id пустой у встроенных опросов и заполнен у созданных пользователями.
--- Популярность не хранится: сервер считает её как число строк в attempts.
+-- Популярность не хранится: сервер считает её как число разных участников без автора.
 CREATE TABLE surveys (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
@@ -67,7 +67,7 @@ CREATE TABLE attempts (
     user_id   INTEGER NOT NULL REFERENCES users (id),
     survey_id INTEGER NOT NULL REFERENCES surveys (id),
     result_id INTEGER NOT NULL REFERENCES results (id),
-    passed_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    passed_at TEXT    NOT NULL DEFAULT (datetime('now', '+3 hours'))  -- МСК
 );
 
 -- Оценки: не больше одной на прохождение (UNIQUE).

@@ -1,14 +1,16 @@
 """Сводка по всему сайту за период и общие функции для работы с периодом."""
 
 import sqlite3
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.db import get_db
 
+
 router = APIRouter(prefix="/api")
 
+MSK = timezone(timedelta(hours=3))
 DEFAULT_PERIOD_DAYS = 7
 MAX_PERIOD_DAYS = 366
 
@@ -16,7 +18,7 @@ MAX_PERIOD_DAYS = 366
 def parse_period(date_from, date_to):
     """Период из строк 'ГГГГ-ММ-ДД'. По умолчанию — последние 7 дней, включая сегодня."""
     try:
-        end = date.fromisoformat(date_to) if date_to else date.today()
+        end = date.fromisoformat(date_to) if date_to else datetime.now(MSK).date()
         start = date.fromisoformat(date_from) if date_from else end - timedelta(days=DEFAULT_PERIOD_DAYS - 1)
     except ValueError:
         raise HTTPException(status_code=400, detail="Даты периода указаны неверно")
@@ -48,15 +50,30 @@ def attempts_by_day(rows, start, end):
 def site_stats(
     date_from: str | None = Query(default=None, alias="from"),
     date_to: str | None = Query(default=None, alias="to"),
+    k: int = Query(5, ge=1),
     db: sqlite3.Connection = Depends(get_db),
 ):
     start, end = parse_period(date_from, date_to)
     period_start, period_end = period_bounds(start, end)
 
-    attempts = db.execute(
-        "SELECT COUNT(*) FROM attempts WHERE passed_at >= ? AND passed_at < ?",
-        (period_start, period_end),
-    ).fetchone()[0]
+    bounds = (period_start, period_end)
+    day_rows = db.execute(
+        """SELECT date(passed_at) AS day, COUNT(*) AS count
+           FROM attempts WHERE passed_at >= ? AND passed_at < ?
+           GROUP BY day""", bounds,
+    ).fetchall()
+    days = attempts_by_day(day_rows, start, end)
+
+    # В сводке считаются завершённые прохождения, включая повторные.
+    leaders = db.execute(
+        """SELECT surveys.id, surveys.title, COUNT(*) AS attempts
+           FROM attempts JOIN surveys ON surveys.id = attempts.survey_id
+           WHERE passed_at >= ? AND passed_at < ?
+           GROUP BY surveys.id ORDER BY attempts DESC, surveys.id LIMIT ?""",
+        (*bounds, k),
+    ).fetchall()
+    top_survey = dict(leaders[0]) if leaders else None
+    ranking = [{"surveyId": row["id"], "count": row["attempts"]} for row in leaders]
 
     average_rating = db.execute(
         """
@@ -68,36 +85,14 @@ def site_stats(
         (period_start, period_end),
     ).fetchone()[0]
 
-    top_survey = db.execute(
-        """
-        SELECT surveys.id, surveys.title, COUNT(*) AS attempts
-        FROM attempts
-        JOIN surveys ON surveys.id = attempts.survey_id
-        WHERE attempts.passed_at >= ? AND attempts.passed_at < ?
-        GROUP BY surveys.id
-        ORDER BY attempts DESC, surveys.id
-        LIMIT 1
-        """,
-        (period_start, period_end),
-    ).fetchone()
-
-    day_rows = db.execute(
-        """
-        SELECT date(passed_at) AS day, COUNT(*) AS count
-        FROM attempts
-        WHERE passed_at >= ? AND passed_at < ?
-        GROUP BY day
-        """,
-        (period_start, period_end),
-    ).fetchall()
-
     return {
         "from": start.isoformat(),
         "to": end.isoformat(),
-        "attempts": attempts,
+        "attempts": sum(row["count"] for row in days),
         "surveys": db.execute("SELECT COUNT(*) FROM surveys").fetchone()[0],
         "users": db.execute("SELECT COUNT(*) FROM users").fetchone()[0],
         "average_rating": round(average_rating, 1) if average_rating is not None else None,
-        "top_survey": dict(top_survey) if top_survey else None,
-        "days": attempts_by_day(day_rows, start, end),
+        "top_survey": top_survey,
+        "top_surveys": ranking,
+        "days": days,
     }

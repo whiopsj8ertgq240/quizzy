@@ -1,9 +1,10 @@
 """Опросы: список, один опрос с вопросами, прохождение, подсчёт результата
 и создание опроса пользователем."""
 
-import random
+import logging
+import re
 import sqlite3
-from collections import Counter
+
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -44,14 +45,15 @@ def get_survey_or_404(db, survey_id):
 def list_surveys(db: sqlite3.Connection = Depends(get_db)):
     """Список всех опросов для каталога и главной страницы.
 
-    Популярность = сколько раз опрос прошли (все прохождения за всё время).
+    Популярность = число разных участников за всё время, кроме автора.
     LEFT JOIN оставляет в списке и опросы без прохождений: у них COUNT даёт 0.
     """
     rows = db.execute(
         """
         SELECT surveys.id, surveys.title, surveys.description, surveys.category,
                surveys.cover_path, surveys.created_at,
-               COUNT(attempts.id) AS popularity
+               COUNT(DISTINCT CASE WHEN attempts.user_id IS NOT surveys.author_id
+                                   THEN attempts.user_id END) AS popularity
         FROM surveys
         LEFT JOIN attempts ON attempts.survey_id = surveys.id
         GROUP BY surveys.id
@@ -103,14 +105,6 @@ def get_survey(survey_id: int, db: sqlite3.Connection = Depends(get_db)):
     return survey
 
 
-def choose_result(result_ids):
-    """+1 результату за каждый ответ; при равенстве — случайный из лидеров."""
-    scores = Counter(result_ids)
-    best_score = max(scores.values())
-    leaders = [result_id for result_id, score in scores.items() if score == best_score]
-    return random.choice(leaders)
-
-
 @router.post("/surveys/{survey_id}/attempts", status_code=201)
 def create_attempt(
     survey_id: int,
@@ -119,6 +113,7 @@ def create_attempt(
     db: sqlite3.Connection = Depends(get_db),
 ):
     """Принимает ответы, считает результат, сохраняет прохождение."""
+    db.execute("BEGIN IMMEDIATE")  # Пока сохраняем результат, опрос нельзя удалить.
     get_survey_or_404(db, survey_id)
 
     # Все варианты этого опроса: id варианта -> (id вопроса, id результата).
@@ -141,11 +136,15 @@ def create_attempt(
     if len(data.answers) != question_count or len(answered_questions) != question_count:
         raise HTTPException(status_code=400, detail="Нужно ответить на каждый вопрос ровно один раз")
 
-    result_id = choose_result([options[option_id][1] for option_id in data.answers])
+    mapping = {row["id"]: row["result_id"] for row in rows}
+    result_id = choose_result(data.answers, mapping)
+    if result_id is None:
+        raise HTTPException(status_code=400, detail="Выберите ответы")
 
     with db:
         cursor = db.execute(
-            "INSERT INTO attempts (user_id, survey_id, result_id) VALUES (?, ?, ?)",
+            "INSERT INTO attempts (user_id, survey_id, result_id, passed_at) "
+            "VALUES (?, ?, ?, datetime('now', '+3 hours'))",
             (user["id"], survey_id, result_id),
         )
 
@@ -304,3 +303,61 @@ def create_survey(
         raise
 
     return {"id": survey_id}
+
+
+@router.delete("/surveys/{survey_id}")
+def delete_survey(survey_id: int, user=Depends(require_user), db=Depends(get_db)):
+    """Автор может удалить опрос, пока нет чужих прохождений."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        survey = db.execute("SELECT author_id, cover_path FROM surveys WHERE id = ?",
+                            (survey_id,)).fetchone()
+        if survey is None:
+            raise HTTPException(404, "Опрос не найден")
+        if survey["author_id"] != user["id"]:
+            raise HTTPException(403, "Можно удалять только свои опросы")
+        other = db.execute(
+            "SELECT 1 FROM attempts WHERE survey_id = ? AND user_id != ? LIMIT 1",
+            (survey_id, user["id"]),
+        ).fetchone()
+        if other:
+            raise HTTPException(409, "Опрос уже прошли другие люди. Удаление недоступно.")
+
+        params = (survey_id,)
+        images = [survey["cover_path"]]
+        images.extend(row[0] for row in db.execute(
+            "SELECT image_path FROM results WHERE survey_id = ?", params))
+        # Сначала удаляю зависимые записи, сохраняя проверку внешних ключей.
+        db.execute("DELETE FROM ratings WHERE attempt_id IN "
+                   "(SELECT id FROM attempts WHERE survey_id = ?)", params)
+        db.execute("DELETE FROM attempts WHERE survey_id = ?", params)
+        db.execute("DELETE FROM options WHERE question_id IN "
+                   "(SELECT id FROM questions WHERE survey_id = ?)", params)
+        db.execute("DELETE FROM questions WHERE survey_id = ?", params)
+        db.execute("DELETE FROM results WHERE survey_id = ?", params)
+        db.execute("DELETE FROM surveys WHERE id = ?", params)
+
+    # Удаляю только файлы, созданные save_image, после фиксации транзакции.
+    for path in images:
+        if re.fullmatch(r"uploads/[a-f0-9]{32}\.(jpg|png|webp)", path):
+            try:
+                delete_images([path])
+            except OSError:
+                logging.exception("Не удалось удалить файл %s", path)
+    return {"deleted": survey_id}
+
+
+def choose_result(option_ids, option_to_result):
+    # Каждый выбранный вариант добавляет голос связанному с ним результату.
+    votes = {}
+    for option in option_ids:
+        result = option_to_result[option]
+        votes[result] = votes.get(result, 0) + 1
+
+    if not votes:
+        return None
+
+    # Сначала ищу максимальное число голосов, затем меньший номер из лидеров.
+    maximum = max(votes.values())
+    leaders = [result for result in votes if votes[result] == maximum]
+    return min(leaders)
