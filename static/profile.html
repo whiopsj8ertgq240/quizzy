@@ -49,53 +49,53 @@
         </section>
 
         <div class="dashboard-grid" id="profile-content" hidden>
-          <div>
-            <section class="panel" aria-labelledby="rating-heading">
-              <h2 id="rating-heading">Оценить прохождение</h2>
-              <form id="rating-form" novalidate>
-                <div class="form-group">
-                  <label class="field-label" for="rating-attempt">Прохождение *</label>
-                  <select class="form-control" id="rating-attempt" name="attempt"></select>
-                  <p class="field-error" id="rating-attempt-error" role="alert"></p>
-                </div>
-                <div class="form-group" id="rating-score-group">
-                  <p class="field-error" id="rating-score-error" role="alert"></p>
-                </div>
-                <button class="button" type="submit">Оценить</button>
-                <p class="form-success" role="status" hidden></p>
-                <p class="form-error" role="alert" hidden></p>
-              </form>
-            </section>
-            <section class="panel" aria-labelledby="my-surveys-heading">
-              <h2 id="my-surveys-heading">Мои опросы</h2>
-              <div class="recent-list" id="my-surveys"></div>
-              <a class="button create-link" href="create-survey.html">Создать опрос</a>
-            </section>
-          </div>
-          <div>
-            <section class="panel" aria-labelledby="attempts-heading">
-              <h2 id="attempts-heading">Мои прохождения</h2>
-              <div class="recent-list" id="my-attempts"></div>
-            </section>
-            <section class="panel summary-panel" id="my-summary" aria-labelledby="my-summary-heading">
-              <h2 id="my-summary-heading">Моя сводка за период</h2>
-              <form class="period-row" novalidate>
-                <label>
-                  <span class="field-label">С</span>
-                  <input class="form-control" type="date" name="from">
-                </label>
-                <label>
-                  <span class="field-label">По</span>
-                  <input class="form-control" type="date" name="to">
-                </label>
-              </form>
-              <p class="field-error period-error" role="alert"></p>
-              <p class="load-status" role="status">Загружаем сводку…</p>
-              <div class="stats-grid"></div>
-              <h3 class="chart-title">Прохождения по дням</h3>
-              <div class="chart-box"></div>
-            </section>
-          </div>
+          <section class="panel" aria-labelledby="rating-heading">
+            <h2 id="rating-heading">Оценить прохождение</h2>
+            <form id="rating-form" novalidate>
+              <div class="form-group">
+                <label class="field-label" for="rating-attempt">Прохождение *</label>
+                <select class="form-control" id="rating-attempt" name="attempt"></select>
+                <p class="field-error" id="rating-attempt-error" role="alert"></p>
+              </div>
+              <div class="form-group" id="rating-score-group">
+                <p class="field-error" id="rating-score-error" role="alert"></p>
+              </div>
+              <button class="button" type="submit">Оценить</button>
+              <p class="form-success" role="status" hidden></p>
+              <p class="form-error" role="alert" hidden></p>
+            </form>
+          </section>
+
+          <section class="panel panel-with-action" aria-labelledby="my-surveys-heading">
+            <h2 id="my-surveys-heading">Мои опросы</h2>
+            <div class="recent-list" id="my-surveys"></div>
+            <a class="button create-link" href="create-survey.html">Создать опрос</a>
+          </section>
+
+          <section class="panel dashboard-wide" aria-labelledby="attempts-heading">
+            <h2 id="attempts-heading">Мои прохождения</h2>
+            <div class="recent-list recent-list-cards" id="my-attempts"></div>
+          </section>
+
+          <section class="panel summary-panel dashboard-wide" id="my-summary" aria-labelledby="my-summary-heading">
+            <h2 id="my-summary-heading">Моя сводка за период</h2>
+            <p class="field-hint">Даты и время прохождений — московские (UTC+3).</p>
+            <form class="period-row" novalidate>
+              <label>
+                <span class="field-label">С</span>
+                <input class="form-control" type="date" name="from">
+              </label>
+              <label>
+                <span class="field-label">По</span>
+                <input class="form-control" type="date" name="to">
+              </label>
+            </form>
+            <p class="field-error period-error" role="alert"></p>
+            <p class="load-status" role="status">Загружаем сводку…</p>
+            <div class="stats-grid"></div>
+            <h3 class="chart-title">Прохождения по дням</h3>
+            <div class="chart-box"></div>
+          </section>
         </div>
       </section>
 

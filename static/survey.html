@@ -59,10 +59,14 @@
           <h2>Войдите, чтобы пройти опрос</h2>
           <p>Результаты сохраняются в личном кабинете, поэтому проходить опросы могут только вошедшие пользователи.</p>
           <a class="button" id="login-notice-link" href="login.html">Войти</a>
-          <a class="button secondary" href="register.html">Зарегистрироваться</a>
+          <a class="button secondary" id="register-notice-link" href="register.html">Зарегистрироваться</a>
         </section>
 
         <form id="quiz-form" novalidate hidden>
+          <div class="draft-bar" hidden>
+            <span id="draft-status" role="status"></span>
+            <button type="button" class="small-button" id="discard-draft">Начать заново</button>
+          </div>
           <div id="quiz-steps"></div>
           <p class="form-error" role="alert" hidden></p>
           <div class="quiz-nav">
