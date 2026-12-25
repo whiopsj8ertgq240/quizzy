@@ -13,11 +13,11 @@ const DEFAULT_PERIOD_DAYS = 7;
 const CHART_HEIGHT = 240;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** Дата в формате 'ГГГГ-ММ-ДД' по местному времени. */
+/** Дата в формате 'ГГГГ-ММ-ДД' после сдвига к московскому времени. */
 function toISODate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
@@ -124,9 +124,9 @@ function initSummary(panel, url, buildCards) {
   const cardsEl = panel.querySelector('.stats-grid');
   const chartBox = panel.querySelector('.chart-box');
 
-  const today = new Date();
+  const today = new Date(Date.now() + 3 * 60 * 60 * 1000);
   const weekAgo = new Date(today);
-  weekAgo.setDate(today.getDate() - (DEFAULT_PERIOD_DAYS - 1));
+  weekAgo.setUTCDate(today.getUTCDate() - (DEFAULT_PERIOD_DAYS - 1));
   fromInput.value = toISODate(weekAgo);
   toInput.value = toISODate(today);
 
@@ -184,10 +184,10 @@ function buildSiteCards(data) {
     : data.average_rating.toLocaleString('ru-RU');
   return [
     createStatCard(data.attempts, 'Прохождений за период'),
-    createStatCard(data.surveys, 'Опросов в каталоге'),
-    createStatCard(data.users, 'Пользователей'),
+    createStatCard(data.surveys, 'Всего опросов в каталоге'),
+    createStatCard(data.users, 'Всего пользователей'),
     createStatCard(averageRating, 'Средняя оценка'),
-    createStatCard(data.top_survey ? data.top_survey.title : '—', 'Самый популярный опрос за период', true),
+    createStatCard(data.top_survey ? data.top_survey.title : '—', 'Больше всего прохождений за период', true),
   ];
 }
 

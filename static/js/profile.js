@@ -71,7 +71,7 @@ function renderAttempts() {
 
 // Мои опросы
 
-async function loadMySurveys() {
+async function loadMySurveys(userId) {
   const list = document.getElementById('my-surveys');
   const result = await apiRequest('/api/me/surveys');
   if (!result.ok) {
@@ -82,15 +82,40 @@ async function loadMySurveys() {
     list.replaceChildren(createListMessage('Вы ещё не создали ни одного опроса.'));
     return;
   }
-  list.replaceChildren(...result.data.map((survey) => createListItem(
-    survey.cover_path,
-    survey.title,
-    `survey.html?id=${survey.id}`,
-    [
+  list.replaceChildren(...result.data.map(survey => {
+    const item = createListItem(survey.cover_path, survey.title, `survey.html?id=${survey.id}`, [
       { text: `Прохождений: ${survey.attempts}` },
+      { text: `Участников без автора: ${survey.participants}` },
       { tag: 'time', text: `Создан ${formatDateTime(survey.created_at)}`, dateTime: survey.created_at },
-    ],
-  )));
+    ]);
+    const body = item.lastElementChild;
+    const message = document.createElement('p');
+    message.className = 'field-hint';
+    message.setAttribute('role', 'status');
+    if (survey.participants === 0) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'small-button delete-survey';
+      button.textContent = 'Удалить опрос';
+      button.addEventListener('click', async () => {
+        if (!confirm(`Удалить «${survey.title}» вместе с вашими прохождениями и оценками? Отменить удаление нельзя.`)) return;
+        button.disabled = true;
+        const response = await apiRequest(`/api/surveys/${survey.id}`, { method: 'DELETE' });
+        if (response.ok) {
+          try { localStorage.removeItem(`quizzy:draft:${userId}:${survey.id}`); } catch {}
+          window.location.reload();
+          return;
+        }
+        message.textContent = getErrorMessage(response);
+        button.disabled = response.status === 409;
+      });
+      body.append(button);
+    } else {
+      message.textContent = 'Удалить нельзя — опрос прошли другие люди.';
+    }
+    body.append(message);
+    return item;
+  }));
 }
 
 // Форма оценки
@@ -154,6 +179,14 @@ function initRatingForm() {
     const result = await sendRating(attemptId, score);
     submitButton.disabled = false;
 
+    if (result.status === 409) {
+      myAttempts.find(attempt => attempt.id === attemptId).rating = result.data.detail.score;
+      renderAttempts();
+      fillRatingSelect();
+      form.reset();
+      showFormError(form, getErrorMessage(result));
+      return;
+    }
     if (!result.ok) {
       showFormError(form, getErrorMessage(result));
       return;
@@ -173,7 +206,7 @@ function initRatingForm() {
 function buildMyCards(data) {
   return [
     createStatCard(data.attempts, 'Мои прохождения за период'),
-    createStatCard(data.my_surveys, 'Мои опросы'),
+    createStatCard(data.my_surveys, 'Всего моих опросов'),
     createStatCard(data.my_surveys_attempts, 'Прохождений моих опросов за период'),
   ];
 }
@@ -203,7 +236,7 @@ async function initProfilePage() {
   renderAttempts();
   initRatingForm();
   fillRatingSelect();
-  loadMySurveys();
+  loadMySurveys(user.id);
   initSummary(document.getElementById('my-summary'), '/api/me/stats', buildMyCards);
 }
 

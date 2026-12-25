@@ -161,7 +161,10 @@ const PASSWORD_MIN_LENGTH = 8;
 
 // Возвращает текст ошибки или пустую строку, если пароль подходит.
 function getPasswordError(password) {
-  if (password.length < PASSWORD_MIN_LENGTH) {
+  if (new TextEncoder().encode(password).length > 72) {
+    return 'Пароль длиннее 72 байт в UTF-8. Сократите его.';
+  }
+  if ([...password].length < PASSWORD_MIN_LENGTH) {
     return `Пароль должен быть не короче ${PASSWORD_MIN_LENGTH} символов`;
   }
   if (!/\p{L}/u.test(password)) return 'Пароль должен содержать хотя бы одну букву';
@@ -198,6 +201,13 @@ async function submitCredentials(form, url, login, password) {
 
 // Уже вошедшему пользователю формы входа и регистрации не нужны.
 function redirectIfLoggedIn() {
+  // Сохраняю выбранный опрос и при переходе между формами.
+  const target = getRedirectTarget();
+  if (/^survey\.html\?id=\d+$/.test(target)) {
+    document.querySelectorAll('a[href="register.html"], a[href="login.html"]').forEach(link => {
+      link.search = new URLSearchParams({ next: target }).toString();
+    });
+  }
   getCurrentUser().then((user) => {
     if (user) window.location.replace(getRedirectTarget());
   });
@@ -279,8 +289,28 @@ function initRegisterForm() {
   });
 }
 
+// Кнопка-глаз у полей пароля: показывает и снова скрывает введённый пароль.
+// Иконки — картинки eye-open.png (пароль скрыт, можно показать)
+// и eye-closed.png (пароль виден, можно скрыть).
+function initPasswordToggles() {
+  document.querySelectorAll('.password-toggle').forEach((button) => {
+    const input = button.parentElement.querySelector('input');
+    const icon = button.querySelector('img');
+
+    button.addEventListener('click', () => {
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      icon.src = isHidden ? 'images/icons/eye-closed.png' : 'images/icons/eye-open.png';
+      button.setAttribute('aria-label', isHidden ? 'Скрыть пароль' : 'Показать пароль');
+      button.setAttribute('aria-pressed', String(isHidden));
+      input.focus();
+    });
+  });
+}
+
 // Запуск
 function initForms() {
+  initPasswordToggles();
   initContactForm();
   initLoginForm();
   initRegisterForm();

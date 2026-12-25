@@ -38,7 +38,10 @@ function createSurveyCard(survey, headingTag) {
   link.href = `survey.html?id=${survey.id}`;
   link.textContent = 'Пройти опрос';
 
-  body.append(heading, description, link);
+  const count = document.createElement('p');
+  count.className = 'participant-count';
+  count.textContent = `Участников без автора: ${survey.popularity}`;
+  body.append(heading, description, count, link);
   card.append(image, body);
   return card;
 }

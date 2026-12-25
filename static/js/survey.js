@@ -64,6 +64,10 @@ function renderLoginNotice(surveyId) {
   // После входа вернём пользователя обратно на этот опрос.
   const next = encodeURIComponent(`survey.html?id=${surveyId}`);
   document.getElementById('login-notice-link').href = `login.html?next=${next}`;
+  document.getElementById('register-notice-link').href = `register.html?next=${next}`;
+  document.querySelectorAll('.auth-link, .profile-link').forEach(link => {
+    link.href = `login.html?next=${next}`;
+  });
   document.getElementById('login-notice').hidden = false;
 }
 
@@ -99,6 +103,51 @@ function createQuestion(question) {
   return article;
 }
 
+// В браузере сохраняются только выбранные варианты и номер шага.
+function draftStatus(text) {
+  document.querySelector('.draft-bar').hidden = !text;
+  document.getElementById('draft-status').textContent = text;
+}
+
+function saveDraft() {
+  const answers = [...document.querySelectorAll('#quiz-form input:checked')].map(el => el.value);
+  if (!answers.length) return;
+  try {
+    localStorage.setItem(quiz.key, JSON.stringify({ answers, step: quiz.currentStep }));
+    draftStatus(`Черновик сохранён в этом браузере. Ответов: ${answers.length} из 9.`);
+  } catch {
+    draftStatus('Браузер не разрешил сохранить черновик.');
+  }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(quiz.key);
+    draftStatus('');
+  } catch {
+    draftStatus('Не удалось очистить черновик в браузере.');
+  }
+}
+
+function restoreDraft(form) {
+  try {
+    const draft = JSON.parse(localStorage.getItem(quiz.key));
+    if (!draft || !Array.isArray(draft.answers)) return 0;
+    for (const input of form.querySelectorAll('input[type="radio"]')) {
+      input.checked = draft.answers.includes(input.value);
+    }
+    const count = form.querySelectorAll('input:checked').length;
+    if (!count) return 0;
+    draftStatus(`Черновик восстановлен. Ответов: ${count} из 9.`);
+    const firstGap = quiz.steps.findIndex(step =>
+      [...step.querySelectorAll('.quiz-question')].some(q => !q.querySelector('input:checked')));
+    const last = firstGap < 0 ? quiz.steps.length - 1 : firstGap;
+    return Number.isInteger(draft.step) && draft.step >= 0 ? Math.min(last, draft.step) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function renderQuiz(survey) {
   const container = document.getElementById('quiz-steps');
   const progress = document.getElementById('quiz-progress');
@@ -117,16 +166,25 @@ function renderQuiz(survey) {
   const form = document.getElementById('quiz-form');
   form.addEventListener('submit', handleQuizSubmit);
   form.addEventListener('change', (event) => {
+    saveDraft();
     event.target.closest('.quiz-question')?.classList.remove('is-unanswered');
   });
   document.getElementById('quiz-back').addEventListener('click', () => showStep(quiz.currentStep - 1));
 
+  document.getElementById('discard-draft').addEventListener('click', () => {
+    if (!confirm('Удалить сохранённые ответы и начать заново?')) return;
+    form.reset();
+    form.querySelectorAll('.is-unanswered').forEach(q => q.classList.remove('is-unanswered'));
+    clearDraft();
+    showStep(0);
+  });
   form.hidden = false;
-  showStep(0);
+  showStep(restoreDraft(form), false);
 }
 
-function showStep(index) {
+function showStep(index, save = true) {
   quiz.currentStep = index;
+  if (save) saveDraft();
   const isLastStep = index === quiz.steps.length - 1;
 
   quiz.steps.forEach((step, i) => {
@@ -179,6 +237,7 @@ async function sendAnswers() {
   const nextButton = document.getElementById('quiz-next');
   const answers = [...form.querySelectorAll('input:checked')].map((input) => Number(input.value));
 
+  if (nextButton.disabled) return;
   nextButton.disabled = true;
   const result = await apiRequest(`/api/surveys/${quiz.surveyId}/attempts`, {
     method: 'POST',
@@ -192,6 +251,7 @@ async function sendAnswers() {
     showQuizError(getErrorMessage(result));
     return;
   }
+  clearDraft();
   renderResult(result.data);
 }
 
@@ -205,7 +265,7 @@ function renderResult(data) {
   document.getElementById('result-title').textContent = result.title;
   document.getElementById('result-description').textContent = result.description;
   document.getElementById('result-share').textContent =
-    `Этот результат получили ${sharePercent}% прошедших опрос`;
+    `Доля прохождений с этим результатом — ${sharePercent}%`;
   document.getElementById('result-again').href = `survey.html?id=${quiz.surveyId}`;
   renderResultRating(data.attempt_id);
 
@@ -232,6 +292,9 @@ function renderResultRating(attemptId) {
     if (result.ok) {
       // Выбранные звёзды остаются подсвеченными в самой форме, повторять их не нужно.
       statusEl.textContent = 'Спасибо за оценку!';
+    } else if (result.status === 409) {
+      container.replaceChildren(createStarIcons(result.data.detail.score));
+      statusEl.textContent = getErrorMessage(result);
     } else {
       stars.disabled = false;
       statusEl.classList.add('is-error');
@@ -263,6 +326,7 @@ async function initSurveyPage() {
 
   renderIntro(surveyResult.data);
   if (user) {
+    quiz.key = `quizzy:draft:${user.id}:${quiz.surveyId}`;
     renderQuiz(surveyResult.data);
   } else {
     renderLoginNotice(quiz.surveyId);
